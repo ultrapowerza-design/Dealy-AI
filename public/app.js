@@ -9,7 +9,6 @@ const toggleButton = document.getElementById("chatToggle");
 const closeButton = document.getElementById("chatClose");
 const isEmbed = document.documentElement.classList.contains("embed");
 
-// Set to true while testing to see technical errors in the chat.
 const DEBUG = false;
 
 const STORAGE_KEY = "dealy_chat_v1";
@@ -20,8 +19,6 @@ const SAVE_HOURS = 24;
 let conversation = [];
 let sessionId = "";
 let config = { email: "support@dealy.co.za", phone: "+27 11 314 8451", whatsapp: null };
-
-/* ---------- saved chat (survives page refresh) ---------- */
 
 function newId() {
     return (crypto.randomUUID && crypto.randomUUID()) || Date.now() + "-" + Math.random().toString(16).slice(2);
@@ -54,9 +51,6 @@ function saveState() {
     } catch { /* ignore */ }
 }
 
-/* ---------- replies ---------- */
-
-// The older server answered with {"reply":"..."}. Show only the text, even if it was wrapped more than once.
 function unwrapReply(text) {
     let out = text;
     for (let i = 0; i < 3; i++) {
@@ -70,8 +64,6 @@ function unwrapReply(text) {
     }
     return out;
 }
-
-/* ---------- rendering (escapes HTML first, so replies can't inject markup) ---------- */
 
 function escapeHtml(text) {
     return text
@@ -112,8 +104,6 @@ function addMessage(text, sender) {
     return el;
 }
 
-/* ---------- talk to a person ---------- */
-
 function addLink(parent, href, label, note) {
     const a = document.createElement("a");
     a.href = href;
@@ -147,8 +137,6 @@ function showHandoff() {
     scrollDown();
 }
 
-/* ---------- sending ---------- */
-
 function setBusy(busy) {
     sendButton.disabled = busy;
 }
@@ -181,8 +169,6 @@ async function sendMessage(text) {
             if (response.status === 400 || response.status === 429) err.userMessage = data.error;
             throw err;
         }
-
-        // The reply arrives in pieces; show it as it is written.
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let reply = "";
@@ -216,8 +202,6 @@ async function sendMessage(text) {
     }
 }
 
-/* ---------- open / close (standalone page only; the website widget has its own button) ---------- */
-
 function setOpen(open, returnFocus) {
     panel.classList.toggle("open", open);
     toggleButton.classList.toggle("open", open);
@@ -240,8 +224,6 @@ if (!isEmbed) {
     // http://localhost:3000/?open opens the chat on load
     if (new URLSearchParams(location.search).has("open")) setOpen(true, false);
 }
-
-/* ---------- start-up and events ---------- */
 
 function restoreChat() {
     conversation.forEach(m => addMessage(m.content, m.role === "user" ? "user" : "bot"));
