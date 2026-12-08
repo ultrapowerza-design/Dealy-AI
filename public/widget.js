@@ -1,10 +1,5 @@
-/* Dealy chat bubble. Add to the website with:
-   <script src="https://YOUR-CHAT-DOMAIN/widget.js" defer></script>
-   Optional: data-position="left"   data-hide="/checkout,/cart"
-   The chat runs inside an iframe on the chat server, so it cannot read the website's pages, cookies or checkout. */
 (function () {
   "use strict";
-  // Speed/cache plugins can run scripts late, so fall back to finding our own script tag.
   var tag = document.currentScript || document.querySelector('script[src*="/widget.js"]');
   if (!tag || !tag.src) return;
   if (window.__dealyChat) return;
@@ -12,8 +7,6 @@
 
   var origin = new URL(tag.src).origin;
   var left = tag.getAttribute("data-position") === "left";
-
-  // Never show the bubble on payment-related pages.
   var hide = (tag.getAttribute("data-hide") || "/checkout,/cart,/order-pay,/my-account")
     .split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
   var path = location.pathname.toLowerCase();
@@ -44,8 +37,6 @@
   var style = document.createElement("style");
   style.textContent = css;
   document.head.appendChild(style);
-
-  // Fonts that match the Dealy logo (fall back to Arial if they cannot load).
   var font = document.createElement("link");
   font.rel = "stylesheet";
   font.href = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow:wght@500;600;700&display=swap";
@@ -69,7 +60,6 @@
 
   var frame = null;
   function open() {
-    // The chat is only loaded when the visitor first opens it.
     if (!frame) {
       frame = document.createElement("iframe");
       frame.id = "nsc-frame";
@@ -95,7 +85,6 @@
   panel.querySelector("#nsc-close").addEventListener("click", close);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("open")) close(); });
 
-  // Wake a sleeping free-plan server shortly before it is needed.
   var warmed = false;
   function warm() {
     if (warmed) return;
