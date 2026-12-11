@@ -1,6 +1,7 @@
 // Saves every exchange to logs/chats.jsonl so you can see what customers ask.
 import { mkdir, appendFile, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { emitStaffEvent } from "./events.js";
 
 const DIR = path.resolve("logs");
 const FILE = path.join(DIR, "chats.jsonl");
@@ -59,6 +60,7 @@ async function sendToSheet(row) {
 export async function logChat(entry) {
   const safe = { ...entry, question: maskPII(entry.question), reply: maskPII(entry.reply) };
   sendToSheet(safe); // not awaited, so the customer never waits for it
+  emitStaffEvent(safe); // typed staff-alert event with retry
   try {
     await mkdir(DIR, { recursive: true });
     await appendFile(FILE, JSON.stringify(safe) + "\n");

@@ -59,6 +59,7 @@ Add `data-position="left"` if it clashes with your existing live-chat button.
 ## Deploy (e.g. Render)
 - Build command: `npm install`   Start command: `npm start`
 - Environment variables: `GROQ_API_KEY`, `NODE_ENV=production`, `ADMIN_KEY`, optional `WHATSAPP_NUMBER`
+- Optional staff alerts: set `EVENT_WEBHOOK_URL` and `EVENT_WEBHOOK_SECRET`. The bot sends signed JSON events for human handoffs, chat errors, gate failures and security blocks. `LOG_WEBHOOK_URL` / `LOG_WEBHOOK_SECRET` remain supported as fallbacks.
 - Free plans sleep when idle and erase `logs/` on redeploy. For permanent logs use a paid plan with a disk.
 
 ## Safety limits (all optional environment variables)
