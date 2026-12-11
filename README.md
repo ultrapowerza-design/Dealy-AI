@@ -60,6 +60,7 @@ Add `data-position="left"` if it clashes with your existing live-chat button.
 - Build command: `npm install`   Start command: `npm start`
 - Environment variables: `GROQ_API_KEY`, `NODE_ENV=production`, `ADMIN_KEY`, optional `WHATSAPP_NUMBER`
 - Optional staff alerts: set `EVENT_WEBHOOK_URL` and `EVENT_WEBHOOK_SECRET`. The bot sends signed JSON events for human handoffs, chat errors, gate failures and security blocks. `LOG_WEBHOOK_URL` / `LOG_WEBHOOK_SECRET` remain supported as fallbacks.
+- Follow-up form: set `FOLLOWUP_WEBHOOK_URL` and `FOLLOWUP_WEBHOOK_SECRET` to a separate HTTPS endpoint that verifies `X-Bot-Signature` and sends `followup_requested` events to the email address in `notification.recipient` (defaults to `support@dealy.co.za`). The receiver should queue the event before returning 2xx and deduplicate retries with `Idempotency-Key`. The form returns an error until both are configured. Follow-up details are sent only to this endpoint, not the AI or chat logs.
 - Free plans sleep when idle and erase `logs/` on redeploy. For permanent logs use a paid plan with a disk.
 
 ## Safety limits (all optional environment variables)
@@ -70,7 +71,7 @@ Add `data-position="left"` if it clashes with your existing live-chat button.
 
 ## Privacy (POPIA)
 Chats are stored. The page tells customers not to share passwords or card details and links to your
-privacy policy. Mention chat logging in that policy.
+privacy policy. Mention chat logging and follow-up form collection, use, sharing with the configured webhook receiver, and retention in that policy.
 
 ## Not included
 Order-status lookups. They need your WooCommerce API keys and a way to verify the customer.

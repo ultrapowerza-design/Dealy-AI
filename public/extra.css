@@ -48,6 +48,32 @@ button, input { font-family: inherit; }
 .contact-card .contact-links a:hover { border-color: var(--brand); }
 .contact-card .contact-links small { display: block; color: var(--text-soft); font-weight: 400; margin-top: 2px; }
 
+.follow-up-card { width: min(100%, 360px); }
+.follow-up-form { display: grid; gap: 10px; }
+.follow-up-form > label { display: grid; gap: 4px; font-size: 13px; }
+.follow-up-form input:not([type="checkbox"]), .follow-up-form select, .follow-up-form textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #d5d9e2;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+}
+.follow-up-form .follow-up-consent { grid-template-columns: auto 1fr; align-items: start; }
+.follow-up-consent input { margin-top: 3px; }
+.follow-up-consent a { color: var(--brand-text); }
+.follow-up-form > button {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--brand-text);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+.follow-up-form > button:disabled { opacity: 0.6; cursor: wait; }
+.follow-up-status { font-size: 13px; }
+
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
 
 /* ---------- 2. toggle layout ---------- */

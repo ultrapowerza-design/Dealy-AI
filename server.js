@@ -1,13 +1,14 @@
 import express from "express";
 import OpenAI from "openai";
 import dotenv from "dotenv";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { websiteKnowledge } from "./knowledge.js";
 import { productTool, browseTool, searchProducts, browseProducts } from "./products.js";
 import { runChat } from "./chat.js";
 import { makeLimiter } from "./limiter.js";
 import { logChat, readLogs } from "./logger.js";
 import { createGuard } from "./guard.js";
+import { followUpConfigured, sendFollowUpRequest } from "./events.js";
 
 dotenv.config();
 
@@ -178,6 +179,11 @@ const globalDay = makeLimiter({
   message: "Our assistant is very busy today. Please contact support@dealy.co.za."
 });
 const adminLimiter = makeLimiter({ windowMs: 60_000, max: 10, message: "Too many requests." });
+const followUpLimiter = makeLimiter({
+  windowMs: 10 * 60_000,
+  max: 5,
+  message: "Too many follow-up requests. Please wait a while and try again."
+});
 
 // Constant-time comparison (hashing first hides the length too).
 const sameKey = (a, b) =>
@@ -208,6 +214,45 @@ const runTool = (name, args) =>
   name === "search_products" ? searchProducts(args)
   : name === "browse_products" ? browseProducts(args)
   : { error: `Unknown tool: ${name}` };
+
+app.post("/api/follow-up", (req, res, next) => (originOk(req) ? next() : res.status(403).json({ error: "Not allowed." })), followUpLimiter, async (req, res) => {
+  if (!followUpConfigured()) {
+    return res.status(503).json({ error: "Follow-up requests are not available yet. Please contact support@dealy.co.za." });
+  }
+
+  const { name, preferredContact, contact, reason, consent } = req.body ?? {};
+  const cleanName = typeof name === "string" ? name.trim() : "";
+  const cleanMethod = typeof preferredContact === "string" ? preferredContact.trim() : "";
+  const cleanContact = typeof contact === "string" ? contact.trim() : "";
+  const cleanReason = typeof reason === "string" ? reason.trim() : "";
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanContact);
+  const validPhone = /^[+0-9()\s.-]{7,25}$/.test(cleanContact) && cleanContact.replace(/\D/g, "").length >= 7;
+
+  if (
+    cleanName.length > 100 ||
+    !["email", "phone", "whatsapp"].includes(cleanMethod) ||
+    cleanContact.length > 200 ||
+    (cleanMethod === "email" ? !validEmail : !validPhone) ||
+    cleanReason.length > 500 ||
+    consent !== true
+  ) {
+    return res.status(400).json({ error: "Please check your contact details and consent, then try again." });
+  }
+
+  try {
+    const requestId = await sendFollowUpRequest({
+      name: cleanName,
+      preferredContact: cleanMethod,
+      contact: cleanContact,
+      reason: cleanReason,
+      requestId: randomUUID()
+    });
+    return res.status(202).json({ ok: true, requestId });
+  } catch (err) {
+    console.error("FOLLOW-UP DELIVERY ERROR:", err.message);
+    return res.status(502).json({ error: "We couldn't send your request right now. Please try again or email support@dealy.co.za." });
+  }
+});
 
 app.post("/api/chat", (req, res, next) => (originOk(req) ? next() : res.status(403).json({ error: "Not allowed." })), perMinute, perDay, globalDay, async (req, res) => {
   const { messages, sessionId } = req.body ?? {};

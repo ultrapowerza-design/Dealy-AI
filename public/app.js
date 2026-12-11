@@ -150,6 +150,82 @@ function showHandoff() {
     scrollDown();
 }
 
+function showFollowUpForm() {
+    const card = document.createElement("div");
+    card.className = "message bot-message follow-up-card";
+    const title = document.createElement("div");
+    title.className = "contact-title";
+    title.textContent = "Leave your contact details and our team will follow up about your request.";
+    card.appendChild(title);
+
+    const form = document.createElement("form");
+    form.className = "follow-up-form";
+    form.innerHTML = `
+        <label>Name (optional)<input name="name" autocomplete="name" maxlength="100"></label>
+        <label>Preferred contact method
+            <select name="preferredContact" required>
+                <option value="email">Email</option>
+                <option value="phone">Phone</option>
+                <option value="whatsapp">WhatsApp</option>
+            </select>
+        </label>
+        <label class="follow-up-contact-label">Your email address
+            <input name="contact" type="email" autocomplete="email" maxlength="200" required>
+        </label>
+        <label>What can we help with? (optional)
+            <textarea name="reason" maxlength="500" rows="3"></textarea>
+        </label>
+        <label class="follow-up-consent">
+            <input name="consent" type="checkbox" required>
+            <span>I agree to be contacted about this request. My details go to the support team, not the AI chat. See the <a href="https://dealy.co.za/privacy-policy-2/" target="_blank" rel="noopener noreferrer">privacy policy</a>.</span>
+        </label>
+        <button type="submit">Send request</button>
+        <div class="follow-up-status" role="status" aria-live="polite"></div>`;
+    card.appendChild(form);
+
+    const method = form.elements.namedItem("preferredContact");
+    const contact = form.elements.namedItem("contact");
+    const contactLabel = form.querySelector(".follow-up-contact-label");
+    const status = form.querySelector(".follow-up-status");
+    method.addEventListener("change", () => {
+        const useEmail = method.value === "email";
+        contact.type = useEmail ? "email" : "tel";
+        contact.autocomplete = useEmail ? "email" : "tel";
+        contactLabel.firstChild.textContent = useEmail ? "Your email address" : "Your phone number";
+        contact.placeholder = useEmail ? "name@example.com" : "+27 ...";
+    });
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const submit = form.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        status.textContent = "Sending...";
+        try {
+            const response = await fetch("/api/follow-up", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: form.elements.namedItem("name").value,
+                    preferredContact: method.value,
+                    contact: contact.value,
+                    reason: form.elements.namedItem("reason").value,
+                    consent: form.elements.namedItem("consent").checked
+                })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || "We couldn't send your request. Please try again.");
+            status.textContent = "Your request was submitted. Our team will follow up using your preferred contact method.";
+            for (const control of form.elements) control.disabled = true;
+        } catch (error) {
+            status.textContent = error.message;
+            submit.disabled = false;
+        }
+        scrollDown();
+    });
+
+    messages.appendChild(card);
+    scrollDown();
+}
+
 function setBusy(busy) {
     sendButton.disabled = busy;
 }
@@ -257,6 +333,7 @@ chatForm.addEventListener("submit", event => {
 quickButtons.forEach(button => {
     button.addEventListener("click", () => {
         if (button.dataset.action === "human") showHandoff();
+        else if (button.dataset.action === "follow-up") showFollowUpForm();
         else sendMessage(button.dataset.prompt);
     });
 });
