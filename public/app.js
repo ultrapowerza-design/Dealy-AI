@@ -18,7 +18,7 @@ const SAVE_HOURS = 24;
 
 let conversation = [];
 let sessionId = "";
-let config = { email: "support@dealy.co.za", phone: "+27 11 314 8451", whatsapp: null };
+let config = { email: "support@dealy.co.za", phone: "+27 11 314 8451", whatsapp: null, store: "https://dealy.co.za" };
 
 function newId() {
     return (crypto.randomUUID && crypto.randomUUID()) || Date.now() + "-" + Math.random().toString(16).slice(2);
@@ -73,18 +73,31 @@ function escapeHtml(text) {
         .replace(/"/g, "&quot;");
 }
 
+function buyNowLink(url) {
+    try {
+        const product = new URL(url.replace(/&amp;/g, "&"));
+        const store = new URL(config.store);
+        const productHost = product.hostname.replace(/^www\./, "");
+        const storeHost = store.hostname.replace(/^www\./, "");
+        if (product.protocol !== "https:" || productHost !== storeHost || !/\/product\//i.test(product.pathname)) return "";
+        return ` <a class="buy-now-button" href="${url}" target="_blank" rel="noopener noreferrer">Buy now</a>`;
+    } catch {
+        return "";
+    }
+}
+
 function renderRich(text) {
     let html = escapeHtml(text);
 
     html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-        '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        (match, label, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>${buyNowLink(url)}`);
 
     html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 
     html = html.replace(/(^|[\s(])(https?:\/\/[^\s<"]+)/g, (match, pre, url) => {
         const trail = (url.match(/[.,;:!?)]+$/) || [""])[0];
         const link = trail ? url.slice(0, -trail.length) : url;
-        return `${pre}<a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a>${trail}`;
+        return `${pre}<a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a>${buyNowLink(link)}${trail}`;
     });
 
     return html.replace(/\n/g, "<br>");

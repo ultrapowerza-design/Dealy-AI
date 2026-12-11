@@ -5,6 +5,17 @@
 button, input { font-family: inherit; }
 .message a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .bot-message a { color: var(--brand-text); }
+.bot-message .buy-now-button {
+    display: inline-flex;
+    align-items: center;
+    margin: 4px 0 4px 8px;
+    padding: 8px 14px;
+    border-radius: 7px;
+    background: var(--brand);
+    color: var(--on-brand);
+    text-decoration: none;
+}
+.bot-message .buy-now-button:hover { filter: brightness(0.92); }
 .bot-message.typing { opacity: 0.65; font-style: italic; }
 
 .link-button {
